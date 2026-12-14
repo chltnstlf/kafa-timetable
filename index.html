@@ -891,7 +891,22 @@
     function getCurrentSelections() {
       const key = getDeptKey();
       if (!state.savedByKey[key]) state.savedByKey[key] = {};
-      return state.savedByKey[key];
+      const sels = state.savedByKey[key];
+
+      // 저장된 선택 정리: 없어진(신청 불가) 분반, 시간이 겹치는 선택은 제거
+      const groups = getCourseGroups(getCurrentDept());
+      const occ = new Set();
+      (MAJOR_COURSES[key] || []).forEach(m => parseTimeStr(m.time).forEach(sl => occ.add(`${sl.d}_${sl.p}`)));
+      for (const gid of Object.keys(sels)) {
+        const g = groups.find(x => x.groupId === gid);
+        const opt = g && g.options.find(o => o.optId === sels[gid]);
+        if (!opt || opt.slots.some(sl => occ.has(`${sl.d}_${sl.p}`))) {
+          delete sels[gid];
+          continue;
+        }
+        opt.slots.forEach(sl => occ.add(`${sl.d}_${sl.p}`));
+      }
+      return sels;
     }
 
     function getPlacedCourses() {
