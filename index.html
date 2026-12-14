@@ -588,17 +588,41 @@
     };
 
     // 10 Departments (Note: 항공공학과 also allows 화56 체육Ⅲ)
+    // 학과별 신청 가능 분반 (27-1 수강신청 안내자료 77기 수정2, 붉은 삭선 강좌 제외)
+    //  eng: 영어회화Ⅲ 강좌번호 / pe: 체육Ⅲ 강좌 키 / elec: 교양선택(B트랙 헌법과 민주시민) 강좌번호
+    //  mil1·mil2·mil3: 군사학필수 강좌번호 (null = 개설 강좌 전부 가능)
+    const PE_TUE_KEYS = ['soccer1', 'rugby1', 'volley1', 'tennis1', 'tennis2'];
+    const PE_THU_KEYS = ['soccer2', 'rugby2', 'volley2', 'tennis3', 'tennis4'];
+    const ENG_STD = ['2', '3', '4', '6', '7', '8', '10', '11', '12'];
+
     const DEPARTMENTS = [
-      { id: 'ir', name: '국제관계학과', track: 'A', hasSub: true, peTueAllowed: true, sec1Allowed: true },
-      { id: 'dm', name: '국방경영학과', track: 'A', hasSub: false, peTueAllowed: true, sec1Allowed: true },
-      { id: 'ap', name: '항공우주정책학과', track: 'A', hasSub: false, peTueAllowed: true, sec1Allowed: true },
-      { id: 'ai', name: '인공지능학과', track: 'A', hasSub: false, peTueAllowed: false, sec1Allowed: false, extraEng: { sec: '9', time: '화5', prof: 'Justin', tag: 'AI 전용' } },
-      { id: 'sys', name: '시스템공학과', track: 'A', hasSub: false, peTueAllowed: false, sec1Allowed: false, extraEng: { sec: '1', time: '월6', prof: 'Dan', tag: '시스템 전용' } },
-      { id: 'cs', name: '컴퓨터사이버과학과', track: 'B', hasSub: false, peTueAllowed: false },
-      { id: 'ee', name: '전자통신공학과', track: 'B', hasSub: false, peTueAllowed: false },
-      { id: 'aero', name: '항공공학과', track: 'B', hasSub: true, peTueAllowed: true },
-      { id: 'space', name: '우주공학과', track: 'B', hasSub: true, peTueAllowed: false },
-      { id: 'mech', name: '기계공학과', track: 'B', hasSub: false, peTueAllowed: false, extraEng: { sec: '5', time: '월6', prof: 'Timothy', tag: '기계 전용' } }
+      { id: 'ir', name: '국제관계학과', track: 'A', hasSub: true,
+        eng: ENG_STD, pe: PE_TUE_KEYS, mil1: null, mil2: null, mil3: null },
+      { id: 'dm', name: '국방경영학과', track: 'A', hasSub: false,
+        eng: ENG_STD, pe: PE_TUE_KEYS, mil1: null, mil2: null, mil3: null },
+      { id: 'ap', name: '항공우주정책학과', track: 'A', hasSub: false,
+        eng: ENG_STD, pe: PE_TUE_KEYS, mil1: null, mil2: null, mil3: null },
+      { id: 'ai', name: '인공지능학과', track: 'A', hasSub: false,
+        eng: ['9'], engTag: '인공지능 지정', pe: PE_THU_KEYS,
+        mil1: ['2', '3', '4', '5'], mil2: ['1', '2', '3', '4'], mil3: null },
+      { id: 'sys', name: '시스템공학과', track: 'A', hasSub: false,
+        eng: ['1'], engTag: '시스템 지정', pe: PE_THU_KEYS,
+        mil1: ['2', '3', '4', '5'], mil2: ['1', '2', '3', '4'], mil3: ['5', '6'] },
+      { id: 'cs', name: '컴퓨터사이버과학과', track: 'B', hasSub: false,
+        eng: ENG_STD, pe: PE_THU_KEYS, elec: null,
+        mil1: null, mil2: ['1', '2', '3', '5', '6'], mil3: null },
+      { id: 'ee', name: '전자통신공학과', track: 'B', hasSub: false,
+        eng: ENG_STD, pe: PE_THU_KEYS, elec: null,
+        mil1: null, mil2: ['1', '2', '3', '5', '6'], mil3: null },
+      { id: 'aero', name: '항공공학과', track: 'B', hasSub: true,
+        eng: ENG_STD, pe: PE_TUE_KEYS, elec: ['1', '2', '3'],
+        mil1: ['1', '3'], mil2: ['1', '2', '4', '5', '6'], mil3: null },
+      { id: 'space', name: '우주공학과', track: 'B', hasSub: true,
+        eng: ['3', '4', '7', '8', '11', '12'], pe: PE_THU_KEYS, elec: ['2', '4'],
+        mil1: ['2', '3'], mil2: ['2', '3', '5', '6'], mil3: null },
+      { id: 'mech', name: '기계공학과', track: 'B', hasSub: false,
+        eng: ['5'], engTag: '기계 지정', pe: ['soccer2', 'rugby2', 'volley2', 'tennis4'], elec: ['1', '2', '3'],
+        mil1: ['1', '3'], mil2: ['1', '2', '5', '6'], mil3: null }
     ];
 
     const MAJOR_COURSES = {
@@ -669,31 +693,32 @@
       ]
     };
 
-    const ENG_COMMON = [
+    const ENG_ALL = [
+      { sec: '1', time: '월6', prof: 'Dan' },
       { sec: '2', time: '수2', prof: 'Dan' },
       { sec: '3', time: '목1', prof: 'Dan' },
       { sec: '4', time: '금1', prof: 'Dan' },
+      { sec: '5', time: '월6', prof: 'Timothy' },
       { sec: '6', time: '수2', prof: 'Timothy' },
       { sec: '7', time: '목1', prof: 'Timothy' },
       { sec: '8', time: '금1', prof: 'Timothy' },
+      { sec: '9', time: '화5', prof: 'Justin' },
       { sec: '10', time: '수2', prof: 'Justin' },
       { sec: '11', time: '목1', prof: 'Justin' },
       { sec: '12', time: '금1', prof: 'Justin' }
     ];
 
-    const PE_THU = [
-      { name: '체육Ⅲ (축구)', sec: '2', time: '목56', prof: '박정섭' },
-      { name: '체육Ⅲ (럭비)', sec: '2', time: '목56', prof: '정삼영' },
-      { name: '체육Ⅲ (배구)', sec: '2', time: '목56', prof: '신승환' },
-      { name: '체육Ⅲ (테니스)', sec: '3', time: '목56', prof: '김인기' },
-      { name: '체육Ⅲ (테니스)', sec: '4', time: '목56', prof: '정재욱' }
-    ];
-    const PE_TUE = [
-      { name: '체육Ⅲ (축구)', sec: '1', time: '화56', prof: '박정섭' },
-      { name: '체육Ⅲ (럭비)', sec: '1', time: '화56', prof: '정삼영' },
-      { name: '체육Ⅲ (배구)', sec: '1', time: '화56', prof: '신승환' },
-      { name: '체육Ⅲ (테니스)', sec: '1', time: '화56', prof: '김인기' },
-      { name: '체육Ⅲ (테니스)', sec: '2', time: '화56', prof: '정재욱' }
+    const PE_ALL = [
+      { key: 'soccer1', name: '체육Ⅲ (축구)', sec: '1', time: '화56', prof: '박정섭' },
+      { key: 'rugby1', name: '체육Ⅲ (럭비)', sec: '1', time: '화56', prof: '정삼영' },
+      { key: 'volley1', name: '체육Ⅲ (배구)', sec: '1', time: '화56', prof: '신승환' },
+      { key: 'tennis1', name: '체육Ⅲ (테니스)', sec: '1', time: '화56', prof: '김인기' },
+      { key: 'tennis2', name: '체육Ⅲ (테니스)', sec: '2', time: '화56', prof: '정재욱' },
+      { key: 'soccer2', name: '체육Ⅲ (축구)', sec: '2', time: '목56', prof: '박정섭' },
+      { key: 'rugby2', name: '체육Ⅲ (럭비)', sec: '2', time: '목56', prof: '정삼영' },
+      { key: 'volley2', name: '체육Ⅲ (배구)', sec: '2', time: '목56', prof: '신승환' },
+      { key: 'tennis3', name: '체육Ⅲ (테니스)', sec: '3', time: '목56', prof: '김인기' },
+      { key: 'tennis4', name: '체육Ⅲ (테니스)', sec: '4', time: '목56', prof: '정재욱' }
     ];
 
     const A_ELECTIVES = [
@@ -718,134 +743,98 @@
       { name: '창의적 문제해결과 의사결정', sec: '1', time: '목34 금2', prof: '시간강사' }
     ];
 
-    function getCourseGroups(dept) {
-      const engOptions = [...ENG_COMMON];
-      if (dept.extraEng) engOptions.unshift(dept.extraEng);
-      const engGroup = {
-        groupId: 'eng', title: '영어회화Ⅲ', category: '교양필수', credits: 0.5, hours: 1,
-        options: engOptions.map(o => ({
-          optId: `eng_${o.sec}`, name: '영어회화Ⅲ', sec: o.sec, time: o.time, prof: o.prof, tag: o.tag || '',
-          credits: 0.5, hours: 1, slots: parseTimeStr(o.time)
-        }))
-      };
+    // allowed: 강좌번호 배열 (null/undefined = 전부)
+    function pick(list, allowed) {
+      return allowed ? list.filter(o => allowed.includes(o.sec)) : list;
+    }
 
-      const peRaw = dept.peTueAllowed ? [...PE_TUE, ...PE_THU] : [...PE_THU];
-      const peGroup = {
-        groupId: 'pe', title: '체육Ⅲ', category: '교양필수', credits: 0.5, hours: 2,
-        options: peRaw.map((o, i) => ({
-          optId: `pe_${i}_${o.sec}`, name: o.name, sec: o.sec, time: o.time, prof: o.prof,
-          credits: 0.5, hours: 2, slots: parseTimeStr(o.time)
+    function makeGroup(groupId, title, category, credits, hours, options, extra = {}) {
+      return {
+        groupId, title, category, credits, hours, ...extra,
+        options: options.map(o => ({
+          optId: o.optId || `${groupId}_${o.sec}`,
+          name: o.name || title, sec: o.sec, time: o.time, prof: o.prof, tag: o.tag || '',
+          credits, hours, slots: parseTimeStr(o.time)
         }))
       };
+    }
+
+    const A_MIL1 = [
+      { sec: '1', time: '목56 금1', prof: '시간강사' },
+      { sec: '2', time: '월34 수2', prof: '최미라' },
+      { sec: '3', time: '화12 목1', prof: '최미라' },
+      { sec: '4', time: '월34 수2', prof: '모준영' },
+      { sec: '5', time: '화12 목1', prof: '모준영' }
+    ];
+    const A_MIL2 = [
+      { sec: '1', time: '월34', prof: '박미라' },
+      { sec: '2', time: '월34', prof: '이현우' },
+      { sec: '3', time: '화12', prof: '박미라' },
+      { sec: '4', time: '화12', prof: '이현우' },
+      { sec: '5', time: '목56', prof: '박미라' },
+      { sec: '6', time: '목56', prof: '이현우' }
+    ];
+    const A_MIL3 = [
+      { sec: '1', time: '월34 수2', prof: '조만식' },
+      { sec: '2', time: '월34 수2', prof: '조태환' },
+      { sec: '3', time: '화12 목1', prof: '조만식' },
+      { sec: '4', time: '화12 목1', prof: '차용석' },
+      { sec: '5', time: '목34 금2', prof: '차용석' },
+      { sec: '6', time: '목2 금34', prof: '장재윤' }
+    ];
+    const B_ELEC = [
+      { sec: '1', time: '월34 수2', prof: '이호성' },
+      { sec: '2', time: '화12 목1', prof: '이호성' },
+      { sec: '3', time: '월34 수2', prof: '시간강사' },
+      { sec: '4', time: '화56 금1', prof: '최은석' }
+    ];
+    const B_MIL1 = [
+      { sec: '1', time: '월34 수2', prof: '고경윤' },
+      { sec: '2', time: '화56 금2', prof: '이상현' },
+      { sec: '3', time: '화12 목1', prof: '강창부' }
+    ];
+    const B_MIL2 = [
+      { sec: '1', time: '월34', prof: '김정원' },
+      { sec: '2', time: '화12', prof: '김정원' },
+      { sec: '3', time: '화56', prof: '김정원' },
+      { sec: '4', time: '목56', prof: '김정원' },
+      { sec: '5', time: '금34', prof: '김정원' },
+      { sec: '6', time: '금34', prof: '시간강사' }
+    ];
+    const B_MIL3 = [
+      { sec: '1', time: '목234', prof: '이다운' },
+      { sec: '2', time: '목234', prof: '강봉수' },
+      { sec: '3', time: '목234', prof: '조희상' },
+      { sec: '4', time: '목234', prof: '김형수' },
+      { sec: '5', time: '목234', prof: '신임교수' }
+    ];
+
+    function getCourseGroups(dept) {
+      const engGroup = makeGroup('eng', '영어회화Ⅲ', '교양필수', 0.5, 1,
+        pick(ENG_ALL, dept.eng).map(o => ({ ...o, tag: dept.engTag || '' })));
+
+      const peGroup = makeGroup('pe', '체육Ⅲ', '교양필수', 0.5, 2,
+        PE_ALL.filter(o => dept.pe.includes(o.key)).map(o => ({ ...o, optId: `pe_${o.key}` })));
 
       if (dept.track === 'A') {
         return [
           engGroup,
           peGroup,
-          {
-            groupId: 'elec', title: '교양선택 (택 1)', category: '교양선택', credits: 3, hours: 3, searchable: true,
-            options: A_ELECTIVES.map((o, i) => ({
-              optId: `elec_${i}`, name: o.name, sec: o.sec, time: o.time, prof: o.prof,
-              credits: 3, hours: 3, slots: parseTimeStr(o.time)
-            }))
-          },
-          {
-            groupId: 'mil1', title: '국가안보 및 정책', category: '군사학필수', credits: 3, hours: 3,
-            options: [
-              ...(dept.sec1Allowed ? [{ sec: '1', time: '목56 금1', prof: '시간강사' }] : []),
-              { sec: '2', time: '월34 수2', prof: '최미라' },
-              { sec: '3', time: '화12 목1', prof: '최미라' },
-              { sec: '4', time: '월34 수2', prof: '모준영' },
-              { sec: '5', time: '화12 목1', prof: '모준영' }
-            ].map(o => ({
-              optId: `mil1_${o.sec}`, name: '국가안보 및 정책', sec: o.sec, time: o.time, prof: o.prof,
-              credits: 3, hours: 3, slots: parseTimeStr(o.time)
-            }))
-          },
-          {
-            groupId: 'mil2', title: '전쟁윤리', category: '군사학필수', credits: 2, hours: 2,
-            options: [
-              { sec: '1', time: '월34', prof: '박미라' },
-              { sec: '2', time: '월34', prof: '이현우' },
-              { sec: '3', time: '화12', prof: '박미라' },
-              { sec: '4', time: '화12', prof: '이현우' },
-              { sec: '5', time: '목56', prof: '박미라' },
-              { sec: '6', time: '목56', prof: '이현우' }
-            ].map(o => ({
-              optId: `mil2_${o.sec}`, name: '전쟁윤리', sec: o.sec, time: o.time, prof: o.prof,
-              credits: 2, hours: 2, slots: parseTimeStr(o.time)
-            }))
-          },
-          {
-            groupId: 'mil3', title: '항공전자', category: '군사학필수', credits: 3, hours: 3,
-            options: [
-              { sec: '1', time: '월34 수2', prof: '조만식' },
-              { sec: '2', time: '월34 수2', prof: '조태환' },
-              { sec: '3', time: '화12 목1', prof: '조만식' },
-              { sec: '4', time: '화12 목1', prof: '차용석' },
-              { sec: '5', time: '목34 금2', prof: '차용석' },
-              { sec: '6', time: '목2 금34', prof: '장재윤' }
-            ].map(o => ({
-              optId: `mil3_${o.sec}`, name: '항공전자', sec: o.sec, time: o.time, prof: o.prof,
-              credits: 3, hours: 3, slots: parseTimeStr(o.time)
-            }))
-          }
-        ];
-      } else {
-        return [
-          engGroup,
-          peGroup,
-          {
-            groupId: 'elec', title: '헌법과 민주시민', category: '교양선택', credits: 3, hours: 3,
-            options: [
-              { sec: '1', time: '월34 수2', prof: '이호성' },
-              { sec: '2', time: '화12 목1', prof: '이호성' },
-              { sec: '3', time: '월34 수2', prof: '시간강사' },
-              { sec: '4', time: '화56 금1', prof: '최은석' }
-            ].map(o => ({
-              optId: `elec_${o.sec}`, name: '헌법과 민주시민', sec: o.sec, time: o.time, prof: o.prof,
-              credits: 3, hours: 3, slots: parseTimeStr(o.time)
-            }))
-          },
-          {
-            groupId: 'mil1', title: '항공전역연구', category: '군사학필수', credits: 3, hours: 3,
-            options: [
-              { sec: '1', time: '월34 수2', prof: '고경윤' },
-              { sec: '2', time: '화56 금2', prof: '이상현' },
-              { sec: '3', time: '화12 목1', prof: '강창부' }
-            ].map(o => ({
-              optId: `mil1_${o.sec}`, name: '항공전역연구', sec: o.sec, time: o.time, prof: o.prof,
-              credits: 3, hours: 3, slots: parseTimeStr(o.time)
-            }))
-          },
-          {
-            groupId: 'mil2', title: '리더십', category: '군사학필수', credits: 2, hours: 2,
-            options: [
-              { sec: '1', time: '월34', prof: '김정원' },
-              { sec: '2', time: '화12', prof: '김정원' },
-              { sec: '3', time: '화56', prof: '김정원' },
-              { sec: '5', time: '금34', prof: '김정원' },
-              { sec: '6', time: '금34', prof: '시간강사' }
-            ].map(o => ({
-              optId: `mil2_${o.sec}`, name: '리더십', sec: o.sec, time: o.time, prof: o.prof,
-              credits: 2, hours: 2, slots: parseTimeStr(o.time)
-            }))
-          },
-          {
-            groupId: 'mil3', title: '국방무기체계연구', category: '군사학필수', credits: 3, hours: 3,
-            options: [
-              { sec: '1', time: '목234', prof: '이다운' },
-              { sec: '2', time: '목234', prof: '강봉수' },
-              { sec: '3', time: '목234', prof: '조희상' },
-              { sec: '4', time: '목234', prof: '김형수' },
-              { sec: '5', time: '목234', prof: '신임교수' }
-            ].map(o => ({
-              optId: `mil3_${o.sec}`, name: '국방무기체계연구', sec: o.sec, time: o.time, prof: o.prof,
-              credits: 3, hours: 3, slots: parseTimeStr(o.time)
-            }))
-          }
+          makeGroup('elec', '교양선택 (택 1)', '교양선택', 3, 3,
+            A_ELECTIVES.map((o, i) => ({ ...o, optId: `elec_${i}` })), { searchable: true }),
+          makeGroup('mil1', '국가안보 및 정책', '군사학필수', 3, 3, pick(A_MIL1, dept.mil1)),
+          makeGroup('mil2', '전쟁윤리', '군사학필수', 2, 2, pick(A_MIL2, dept.mil2)),
+          makeGroup('mil3', '항공전자', '군사학필수', 3, 3, pick(A_MIL3, dept.mil3))
         ];
       }
+      return [
+        engGroup,
+        peGroup,
+        makeGroup('elec', '헌법과 민주시민', '교양선택', 3, 3, pick(B_ELEC, dept.elec)),
+        makeGroup('mil1', '항공전역연구', '군사학필수', 3, 3, pick(B_MIL1, dept.mil1)),
+        makeGroup('mil2', '리더십', '군사학필수', 2, 2, pick(B_MIL2, dept.mil2)),
+        makeGroup('mil3', '국방무기체계연구', '군사학필수', 3, 3, pick(B_MIL3, dept.mil3))
+      ];
     }
 
     // =========================================================================
