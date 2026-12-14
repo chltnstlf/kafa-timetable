@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f8fafc" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="시간표" />
+  <meta name="format-detection" content="telephone=no" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icon-180.png" />
+  <title>27-1학기 전자통신공학과 시간표</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Pretendard & Noto Sans KR Web Fonts -->
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <style>
+    body {
+      font-family: 'Pretendard', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+      -webkit-tap-highlight-color: transparent;
+      padding-left: max(0.75rem, env(safe-area-inset-left));
+      padding-right: max(0.75rem, env(safe-area-inset-right));
+      padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+    }
+
+    /* Subtle hover lift for class cards (마우스 환경에서만) */
+    .class-card {
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease, border-color 0.16s ease;
+      touch-action: manipulation;
+    }
+    @media (hover: hover) {
+      .class-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.12);
+      }
+    }
+    .class-card:active { transform: scale(0.98); }
+
+    /* iOS: 16px 미만 select는 포커스 시 화면이 확대됨 */
+    select { font-size: 16px; }
+    @media (min-width: 640px) { select { font-size: 0.875rem; } }
+
+    /* 모바일 요일 탭 */
+    .day-tab[aria-selected="true"] {
+      background: #0f172a;
+      color: #ffffff;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.15);
+    }
+    .view-btn[aria-pressed="true"] {
+      background: #ffffff;
+      color: #0f172a;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+    }
+
+    /* 보기 전환 (모바일만) */
+    @media (max-width: 639px) {
+      body[data-view="day"] #week-view { display: none; }
+      body[data-view="week"] #day-view { display: none; }
+    }
+    @media (min-width: 640px) {
+      #day-view, #mobile-switch { display: none !important; }
+    }
+
+    /* 모달 시트: 모바일에서는 아래에서 올라오는 형태 */
+    @media (max-width: 639px) {
+      #detail-modal { align-items: flex-end !important; padding: 0 !important; }
+      #detail-modal > div {
+        max-width: 100% !important;
+        border-radius: 1.25rem 1.25rem 0 0 !important;
+        padding-bottom: env(safe-area-inset-bottom);
+      }
+    }
+
+    /* Custom subtle striped background for free blocks */
+    .free-block-bg {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(241, 245, 249, 0.65),
+        rgba(241, 245, 249, 0.65) 8px,
+        rgba(248, 250, 252, 0.9) 8px,
+        rgba(248, 250, 252, 0.9) 16px
+      );
+    }
+
+    .fri-free-bg {
+      background: linear-gradient(180deg, #f0fdf4 0%, #ecfeff 100%);
+    }
+
+    /* Modal animation */
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.96) translateY(6px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-animate {
+      animation: modalIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Clean Print / PDF Styling */
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 10mm;
+      }
+      body {
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-container {
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+      .timetable-wrapper {
+        overflow: visible !important;
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .class-card:hover {
+        transform: none !important;
+        box-shadow: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen py-4 sm:py-6 sm:px-6 lg:px-8">
+  <div class="max-w-6xl mx-auto space-y-5 print-container">
+
+    <!-- Header & Summary Bar -->
+    <header class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2 mb-1">
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">
+              27-1학기
+            </span>
+            <span class="text-xs font-medium text-slate-400">전자통신공학과</span>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+            27-1학기 전자통신공학과 시간표
+          </h1>
+        </div>
+
+        <!-- Print / PDF Button -->
+        <div class="no-print flex items-center gap-2">
+          <button
+            onclick="window.print()"
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white text-sm font-medium shadow-sm transition cursor-pointer"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+            </svg>
+            인쇄 / PDF 저장
+          </button>
+        </div>
+      </div>
+
+      <!-- Summary Pills -->
+      <div class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-medium text-slate-600">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-100 text-slate-800 font-semibold">
+            총 21학점
+          </span>
+          <span class="text-slate-300">·</span>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-100 text-slate-800 font-semibold">
+            주 23시간
+          </span>
+          <span class="text-slate-300">·</span>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-100 font-semibold">
+            ✨ 금 2~6교시 공강
+          </span>
+          <span class="text-slate-300 hidden sm:inline">·</span>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-sky-50 text-sky-700 border border-sky-100 font-medium">
+            화 3~4교시 공강
+          </span>
+        </div>
+
+        <!-- Category Legend -->
+        <div class="flex flex-wrap items-center gap-3 text-xs font-medium text-slate-600">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-indigo-400"></span>전공필수
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>군사학필수
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>교양선택
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>교양필수
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Interactive Selector Control Bar -->
+    <section class="no-print bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5">
+      <div class="flex items-center gap-2 mb-3">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+        </svg>
+        <h2 class="text-sm font-semibold text-slate-800">선택 과목 분반 · 교수님 설정</h2>
+        <span class="text-xs text-slate-400 hidden sm:inline">변경 시 시간표에 실시간으로 반영됩니다</span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <!-- 영어회화Ⅲ Selector -->
+        <div class="flex flex-col gap-1">
+          <label for="select-english" class="text-xs font-semibold text-rose-600 flex items-center justify-between">
+            <span>영어회화Ⅲ (금 1교시)</span>
+            <span class="text-[11px] font-normal text-slate-400">교양필수</span>
+          </label>
+          <select
+            id="select-english"
+            class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-300 focus:border-rose-400 transition cursor-pointer"
+          >
+            <option value="0">4분반 · Dan</option>
+            <option value="1">8분반 · Timothy</option>
+            <option value="2">12분반 · Justin</option>
+          </select>
+        </div>
+
+        <!-- 국방무기체계연구 Selector -->
+        <div class="flex flex-col gap-1">
+          <label for="select-weapon" class="text-xs font-semibold text-emerald-700 flex items-center justify-between">
+            <span>국방무기체계연구 (목 2~4교시)</span>
+            <span class="text-[11px] font-normal text-slate-400">군사학필수</span>
+          </label>
+          <select
+            id="select-weapon"
+            class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-300 focus:border-emerald-400 transition cursor-pointer"
+          >
+            <option value="0">1분반 · 이다운</option>
+            <option value="1">2분반 · 강봉수</option>
+            <option value="2">3분반 · 조회상</option>
+            <option value="3">4분반 · 김형수</option>
+            <option value="4">5분반 · 신임교수</option>
+          </select>
+        </div>
+
+        <!-- 체육Ⅲ Selector -->
+        <div class="flex flex-col gap-1">
+          <label for="select-pe" class="text-xs font-semibold text-rose-600 flex items-center justify-between">
+            <span>체육Ⅲ (목 5~6교시)</span>
+            <span class="text-[11px] font-normal text-slate-400">교양필수</span>
+          </label>
+          <select
+            id="select-pe"
+            class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-300 focus:border-rose-400 transition cursor-pointer"
+          >
+            <option value="0">축구 (2분반 · 박정섭)</option>
+            <option value="1">럭비 (2분반 · 정삼영)</option>
+            <option value="2">배구 (2분반 · 신승환)</option>
+            <option value="3">테니스 (3분반 · 김인기)</option>
+            <option value="4">테니스 (4분반 · 정재욱)</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- Mobile view switch -->
+    <div id="mobile-switch" class="no-print flex items-center p-1 rounded-xl bg-slate-200/70 text-sm font-semibold text-slate-500">
+      <button type="button" class="view-btn flex-1 py-2 rounded-lg transition" data-view="day" aria-pressed="true">요일별</button>
+      <button type="button" class="view-btn flex-1 py-2 rounded-lg transition" data-view="week" aria-pressed="false">주간 전체</button>
+    </div>
+
+    <!-- Mobile day view -->
+    <section id="day-view" class="no-print bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+      <div id="day-tabs" class="grid grid-cols-5 gap-1 p-2 border-b border-slate-100 bg-slate-50/70" role="tablist"></div>
+      <div id="day-list" class="p-3 space-y-2"></div>
+    </section>
+
+    <!-- Main Timetable Grid -->
+    <main id="week-view" class="timetable-wrapper bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-x-auto" style="-webkit-overflow-scrolling: touch;">
+      <p class="sm:hidden no-print text-[11px] text-slate-400 px-3 pt-2.5">← 좌우로 밀어서 보기</p>
+      <table class="w-full min-w-[680px] border-collapse table-fixed">
+        <thead>
+          <tr class="bg-slate-50/90 border-b border-slate-200">
+            <th class="w-16 sm:w-20 py-3.5 text-center text-xs font-semibold text-slate-400 uppercase tracking-wider border-r border-slate-200/80">
+              교시
+            </th>
+            <th class="py-3.5 text-center text-sm font-bold text-slate-700 border-r border-slate-200/60">월</th>
+            <th class="py-3.5 text-center text-sm font-bold text-slate-700 border-r border-slate-200/60">화</th>
+            <th class="py-3.5 text-center text-sm font-bold text-slate-700 border-r border-slate-200/60">수</th>
+            <th class="py-3.5 text-center text-sm font-bold text-slate-700 border-r border-slate-200/60">목</th>
+            <th class="py-3.5 text-center text-sm font-bold text-emerald-700 bg-emerald-50/40">금</th>
+          </tr>
+        </thead>
+        <tbody id="timetable-body" class="divide-y divide-slate-100">
+          <!-- Rendered dynamically by JavaScript -->
+        </tbody>
+      </table>
+    </main>
+
+    <!-- Subtle Footer Tip -->
+    <footer class="no-print text-center text-xs text-slate-400 pb-4">
+      각 과목 카드를 클릭하면 학점, 분반, 전체 수업 시간 등 상세 정보를 확인할 수 있습니다.
+    </footer>
+  </div>
+
+  <!-- Course Detail Modal -->
+  <div
+    id="detail-modal"
+    class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-[2px] p-4"
+    onclick="closeModal(event)"
+  >
+    <div
+      class="modal-animate bg-white w-full max-w-md rounded-2xl shadow-xl border border-slate-200 overflow-hidden"
+      onclick="event.stopPropagation()"
+    >
+      <div id="modal-header" class="px-6 py-5 border-b border-slate-100 flex items-start justify-between gap-4">
+        <div>
+          <span id="modal-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold mb-2"></span>
+          <h3 id="modal-title" class="text-lg font-bold text-slate-900"></h3>
+        </div>
+        <button
+          onclick="closeModal()"
+          class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition cursor-pointer"
+          aria-label="닫기"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="px-6 py-5 space-y-3 text-sm">
+        <div class="flex justify-between py-1.5 border-b border-slate-50">
+          <span class="text-slate-400 font-medium">담당교수</span>
+          <span id="modal-prof" class="text-slate-800 font-semibold"></span>
+        </div>
+        <div class="flex justify-between py-1.5 border-b border-slate-50">
+          <span class="text-slate-400 font-medium">강좌번호</span>
+          <span id="modal-section" class="text-slate-800 font-semibold"></span>
+        </div>
+        <div class="flex justify-between py-1.5 border-b border-slate-50">
+          <span class="text-slate-400 font-medium">학점 / 시간</span>
+          <span id="modal-credits" class="text-slate-800 font-semibold"></span>
+        </div>
+        <div class="flex justify-between py-1.5">
+          <span class="text-slate-400 font-medium">전체 수업시간</span>
+          <span id="modal-schedule" class="text-slate-800 font-semibold"></span>
+        </div>
+      </div>
+      <div class="px-6 py-3.5 bg-slate-50 flex justify-end">
+        <button
+          onclick="closeModal()"
+          class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer"
+        >
+          확인
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Category pastel color palettes
+    const CATEGORY_STYLES = {
+      '전공필수': {
+        card: 'bg-indigo-50/85 hover:bg-indigo-100/75 border-indigo-200/80 text-indigo-950',
+        badge: 'bg-indigo-100 text-indigo-700',
+        sub: 'text-indigo-700/80',
+        accent: 'bg-indigo-400'
+      },
+      '군사학필수': {
+        card: 'bg-emerald-50/85 hover:bg-emerald-100/75 border-emerald-200/80 text-emerald-950',
+        badge: 'bg-emerald-100 text-emerald-700',
+        sub: 'text-emerald-700/80',
+        accent: 'bg-emerald-400'
+      },
+      '교양선택': {
+        card: 'bg-amber-50/85 hover:bg-amber-100/75 border-amber-200/80 text-amber-950',
+        badge: 'bg-amber-100 text-amber-800',
+        sub: 'text-amber-800/80',
+        accent: 'bg-amber-400'
+      },
+      '교양필수': {
+        card: 'bg-rose-50/85 hover:bg-rose-100/75 border-rose-200/80 text-rose-950',
+        badge: 'bg-rose-100 text-rose-700',
+        sub: 'text-rose-700/80',
+        accent: 'bg-rose-400'
+      }
+    };
+
+    // Interactive selector options
+    const ENGLISH_OPTIONS = [
+      { section: '4분반', prof: 'Dan' },
+      { section: '8분반', prof: 'Timothy' },
+      { section: '12분반', prof: 'Justin' }
+    ];
+
+    const WEAPON_OPTIONS = [
+      { section: '1분반', prof: '이다운' },
+      { section: '2분반', prof: '강봉수' },
+      { section: '3분반', prof: '조회상' },
+      { section: '4분반', prof: '김형수' },
+      { section: '5분반', prof: '신임교수' }
+    ];
+
+    const PE_OPTIONS = [
+      { name: '체육Ⅲ (축구)', section: '2분반', prof: '박정섭' },
+      { name: '체육Ⅲ (럭비)', section: '2분반', prof: '정삼영' },
+      { name: '체육Ⅲ (배구)', section: '2분반', prof: '신승환' },
+      { name: '체육Ⅲ (테니스)', section: '3분반', prof: '김인기' },
+      { name: '체육Ⅲ (테니스)', section: '4분반', prof: '정재욱' }
+    ];
+
+    // Current selected indices
+    const state = {
+      englishIdx: 0,
+      weaponIdx: 0,
+      peIdx: 0
+    };
+
+    // Build course dictionary dynamically based on current selections
+    function getCourses() {
+      const eng = ENGLISH_OPTIONS[state.englishIdx];
+      const weap = WEAPON_OPTIONS[state.weaponIdx];
+      const pe = PE_OPTIONS[state.peIdx];
+
+      return {
+        prog: {
+          name: '프로그래밍 방법론',
+          category: '전공필수',
+          credits: '3학점 / 3시간',
+          section: '1분반',
+          prof: '장재윤',
+          schedule: '월 1~2교시, 수 1교시'
+        },
+        em: {
+          name: '전자장',
+          category: '전공필수',
+          credits: '3학점 / 3시간',
+          section: '1분반',
+          prof: '정진우',
+          schedule: '월 5교시, 수 3~4교시'
+        },
+        digital: {
+          name: '디지털공학',
+          category: '전공필수',
+          credits: '3학점 / 3시간',
+          section: '1분반',
+          prof: '조대환',
+          schedule: '월 6교시, 수 5~6교시'
+        },
+        const: {
+          name: '헌법과 민주시민',
+          category: '교양선택',
+          credits: '3학점 / 3시간',
+          section: '1분반',
+          prof: '이호성',
+          schedule: '월 3~4교시, 수 2교시'
+        },
+        air: {
+          name: '항공전역연구',
+          category: '군사학필수',
+          credits: '3학점 / 3시간',
+          section: '3분반',
+          prof: '강창부',
+          schedule: '화 1~2교시, 목 1교시'
+        },
+        leader: {
+          name: '리더십',
+          category: '군사학필수',
+          credits: '2학점 / 2시간',
+          section: '3분반',
+          prof: '김정원',
+          schedule: '화 5~6교시'
+        },
+        weapon: {
+          name: '국방무기체계연구',
+          category: '군사학필수',
+          credits: '3학점 / 3시간',
+          section: weap.section,
+          prof: weap.prof,
+          schedule: '목 2~4교시'
+        },
+        pe: {
+          name: pe.name,
+          category: '교양필수',
+          credits: '0.5학점 / 2시간',
+          section: pe.section,
+          prof: pe.prof,
+          schedule: '목 5~6교시'
+        },
+        english: {
+          name: '영어회화Ⅲ',
+          category: '교양필수',
+          credits: '0.5학점 / 1시간',
+          section: eng.section,
+          prof: eng.prof,
+          schedule: '금 1교시'
+        }
+      };
+    }
+
+    // Timetable layout matrix (Periods 1 to 6, Days 0=Mon .. 4=Fri)
+    // Each entry: { type: 'course'|'free'|'fri-free', id?: string, rowspan: number }
+    const GRID_LAYOUT = {
+      1: {
+        0: { type: 'course', id: 'prog', rowspan: 2 },
+        1: { type: 'course', id: 'air', rowspan: 2 },
+        2: { type: 'course', id: 'prog', rowspan: 1 },
+        3: { type: 'course', id: 'air', rowspan: 1 },
+        4: { type: 'course', id: 'english', rowspan: 1 }
+      },
+      2: {
+        2: { type: 'course', id: 'const', rowspan: 1 },
+        3: { type: 'course', id: 'weapon', rowspan: 3 },
+        4: { type: 'fri-free', rowspan: 5 }
+      },
+      3: {
+        0: { type: 'course', id: 'const', rowspan: 2 },
+        1: { type: 'free', label: '공강', sub: '화 3~4교시', rowspan: 2 },
+        2: { type: 'course', id: 'em', rowspan: 2 }
+      },
+      4: {},
+      5: {
+        0: { type: 'course', id: 'em', rowspan: 1 },
+        1: { type: 'course', id: 'leader', rowspan: 2 },
+        2: { type: 'course', id: 'digital', rowspan: 2 },
+        3: { type: 'course', id: 'pe', rowspan: 2 }
+      },
+      6: {
+        0: { type: 'course', id: 'digital', rowspan: 1 }
+      }
+    };
+
+    // Render the timetable table body
+    function renderTimetable() {
+      const tbody = document.getElementById('timetable-body');
+      const courses = getCourses();
+      let html = '';
+
+      for (let period = 1; period <= 6; period++) {
+        html += `<tr class="h-[88px] sm:h-[94px]">`;
+        // Period label column
+        html += `
+          <td class="text-center align-middle bg-slate-50/60 border-r border-slate-200/80 px-2">
+            <div class="text-sm font-bold text-slate-700">${period}교시</div>
+          </td>
+        `;
+
+        for (let day = 0; day < 5; day++) {
+          const cell = GRID_LAYOUT[period][day];
+          if (!cell) continue; // Covered by a rowspan from an earlier period
+
+          const borderRight = day < 4 ? 'border-r border-slate-100' : '';
+
+          if (cell.type === 'course') {
+            const c = courses[cell.id];
+            const style = CATEGORY_STYLES[c.category];
+            html += `
+              <td rowspan="${cell.rowspan}" class="p-1.5 align-top ${borderRight}">
+                <button
+                  type="button"
+                  onclick="openModal('${cell.id}')"
+                  class="class-card w-full h-full min-h-[76px] text-left rounded-xl border p-2.5 sm:p-3 flex flex-col justify-between cursor-pointer ${style.card}"
+                >
+                  <div>
+                    <div class="flex items-center justify-between gap-1 mb-1">
+                      <span class="inline-block w-1.5 h-1.5 rounded-full ${style.accent}"></span>
+                      <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${style.badge}">${c.section}</span>
+                    </div>
+                    <div class="font-bold text-xs sm:text-[13px] leading-snug tracking-tight break-keep">
+                      ${c.name}
+                    </div>
+                  </div>
+                  <div class="mt-2 flex items-center justify-between text-[11px] font-medium ${style.sub}">
+                    <span>${c.prof}</span>
+                  </div>
+                </button>
+              </td>
+            `;
+          } else if (cell.type === 'free') {
+            html += `
+              <td rowspan="${cell.rowspan}" class="p-1.5 align-middle ${borderRight}">
+                <div class="free-block-bg w-full h-full min-h-[164px] rounded-xl border border-dashed border-slate-200 flex flex-col items-center justify-center text-center p-3">
+                  <span class="text-xs font-semibold text-slate-400">${cell.label}</span>
+                  <span class="text-[11px] text-slate-400/80 mt-0.5">${cell.sub}</span>
+                </div>
+              </td>
+            `;
+          } else if (cell.type === 'fri-free') {
+            html += `
+              <td rowspan="${cell.rowspan}" class="p-1.5 align-middle">
+                <div class="fri-free-bg w-full h-full min-h-[430px] rounded-xl border border-dashed border-emerald-200/90 flex flex-col items-center justify-center text-center p-4">
+                  <div class="w-10 h-10 rounded-full bg-white/80 shadow-xs border border-emerald-100 flex items-center justify-center text-lg mb-2.5">
+                    🌿
+                  </div>
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100/90 text-emerald-700 mb-1.5">
+                    금 2~6교시 공강
+                  </span>
+                  <p class="text-xs font-semibold text-emerald-900/80">여유로운 금요일</p>
+                  <p class="text-[11px] text-emerald-700/70 mt-1 leading-relaxed break-keep">
+                    1교시 영어회화 후<br />오전·오후 전체 휴식
+                  </p>
+                </div>
+              </td>
+            `;
+          }
+        }
+
+        html += `</tr>`;
+      }
+
+      tbody.innerHTML = html;
+      renderDayView();
+    }
+
+    // ===== 모바일 요일별 보기 =====
+    const DAY_NAMES = ['월', '화', '수', '목', '금'];
+    let currentDay = (() => {
+      const d = new Date().getDay(); // 0=일 ... 6=토
+      return d >= 1 && d <= 5 ? d - 1 : 0;
+    })();
+
+    function getDayItems(day) {
+      const items = [];
+      for (let period = 1; period <= 6; period++) {
+        const cell = GRID_LAYOUT[period][day];
+        if (!cell) continue;
+        const end = period + cell.rowspan - 1;
+        items.push({ ...cell, start: period, end });
+      }
+      return items;
+    }
+
+    function periodLabel(s, e) {
+      return s === e ? `${s}교시` : `${s}~${e}교시`;
+    }
+
+    function renderDayTabs() {
+      const tabs = document.getElementById('day-tabs');
+      const todayIdx = new Date().getDay() - 1;
+      tabs.innerHTML = DAY_NAMES.map((name, i) => `
+        <button type="button" role="tab" aria-selected="${i === currentDay}" data-day="${i}"
+          class="day-tab relative py-2 rounded-lg text-sm font-bold text-slate-600 transition">
+          ${name}${i === todayIdx ? '<span class="absolute top-1 right-1.5 w-1.5 h-1.5 rounded-full bg-indigo-500"></span>' : ''}
+        </button>
+      `).join('');
+    }
+
+    function renderDayView() {
+      renderDayTabs();
+      const list = document.getElementById('day-list');
+      const courses = getCourses();
+      const items = getDayItems(currentDay);
+
+      list.innerHTML = items.map((cell) => {
+        const time = `<div class="w-14 shrink-0 text-center">
+            <div class="text-sm font-bold text-slate-700">${periodLabel(cell.start, cell.end)}</div>
+          </div>`;
+
+        if (cell.type === 'course') {
+          const c = courses[cell.id];
+          const style = CATEGORY_STYLES[c.category];
+          return `
+            <div class="flex items-stretch gap-2">
+              ${time.replace('w-14 shrink-0 text-center', 'w-14 shrink-0 text-center flex items-center justify-center')}
+              <button type="button" onclick="openModal('${cell.id}')"
+                class="class-card flex-1 text-left rounded-xl border px-3.5 py-3 cursor-pointer ${style.card}">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="inline-block w-2 h-2 rounded-full shrink-0 ${style.accent}"></span>
+                    <span class="font-bold text-[15px] leading-snug tracking-tight break-keep">${c.name}</span>
+                  </div>
+                  <span class="text-[11px] font-semibold px-1.5 py-0.5 rounded-md shrink-0 ${style.badge}">${c.section}</span>
+                </div>
+                <div class="mt-1 pl-4 text-xs font-medium ${style.sub}">${c.prof} · ${c.category}</div>
+              </button>
+            </div>`;
+        }
+
+        const isFri = cell.type === 'fri-free';
+        return `
+          <div class="flex items-stretch gap-2">
+            ${time.replace('w-14 shrink-0 text-center', 'w-14 shrink-0 text-center flex items-center justify-center')}
+            <div class="flex-1 rounded-xl border border-dashed px-3.5 py-3 ${isFri ? 'fri-free-bg border-emerald-200/90' : 'free-block-bg border-slate-200'}">
+              <div class="text-sm font-semibold ${isFri ? 'text-emerald-700' : 'text-slate-400'}">${isFri ? '🌿 공강 · 여유로운 금요일' : '공강'}</div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    document.getElementById('day-tabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-day]');
+      if (!btn) return;
+      currentDay = Number(btn.dataset.day);
+      renderDayView();
+    });
+
+    // 좌우 스와이프로 요일 이동
+    (() => {
+      const el = document.getElementById('day-list');
+      let x0 = null, y0 = null;
+      el.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+      el.addEventListener('touchend', (e) => {
+        if (x0 === null) return;
+        const dx = e.changedTouches[0].clientX - x0;
+        const dy = e.changedTouches[0].clientY - y0;
+        x0 = null;
+        if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+        currentDay = Math.min(4, Math.max(0, currentDay + (dx < 0 ? 1 : -1)));
+        renderDayView();
+      }, { passive: true });
+    })();
+
+    // 보기 전환
+    function setView(view) {
+      document.body.dataset.view = view;
+      document.querySelectorAll('.view-btn').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
+      save();
+    }
+    document.querySelectorAll('.view-btn').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
+
+    // 선택값 저장 (기기별)
+    const STORE_KEY = 'kafa-timetable-27-1';
+    function save() {
+      try {
+        localStorage.setItem(STORE_KEY, JSON.stringify({ ...state, view: document.body.dataset.view }));
+      } catch (e) {}
+    }
+    function load() {
+      try {
+        const s = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+        if (!s) return;
+        if (ENGLISH_OPTIONS[s.englishIdx]) state.englishIdx = s.englishIdx;
+        if (WEAPON_OPTIONS[s.weaponIdx]) state.weaponIdx = s.weaponIdx;
+        if (PE_OPTIONS[s.peIdx]) state.peIdx = s.peIdx;
+        if (s.view === 'week' || s.view === 'day') document.body.dataset.view = s.view;
+      } catch (e) {}
+    }
+
+    // Open course detail modal
+    function openModal(courseId) {
+      const c = getCourses()[courseId];
+      if (!c) return;
+      const style = CATEGORY_STYLES[c.category];
+
+      const badgeEl = document.getElementById('modal-badge');
+      badgeEl.className = `inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold mb-2 ${style.badge}`;
+      badgeEl.textContent = c.category;
+
+      document.getElementById('modal-title').textContent = c.name;
+      document.getElementById('modal-prof').textContent = c.prof;
+      document.getElementById('modal-section').textContent = c.section;
+      document.getElementById('modal-credits').textContent = c.credits;
+      document.getElementById('modal-schedule').textContent = c.schedule;
+
+      const modal = document.getElementById('detail-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    // Close modal
+    function closeModal() {
+      const modal = document.getElementById('detail-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // Keyboard Escape to close modal
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeModal();
+    });
+
+    // Attach selector event listeners
+    document.getElementById('select-english').addEventListener('change', (e) => {
+      state.englishIdx = Number(e.target.value);
+      renderTimetable(); save();
+    });
+
+    document.getElementById('select-weapon').addEventListener('change', (e) => {
+      state.weaponIdx = Number(e.target.value);
+      renderTimetable(); save();
+    });
+
+    document.getElementById('select-pe').addEventListener('change', (e) => {
+      state.peIdx = Number(e.target.value);
+      renderTimetable(); save();
+    });
+
+    // Initial render
+    document.body.dataset.view = 'day';
+    load();
+    document.getElementById('select-english').value = String(state.englishIdx);
+    document.getElementById('select-weapon').value = String(state.weaponIdx);
+    document.getElementById('select-pe').value = String(state.peIdx);
+    setView(document.body.dataset.view);
+    renderTimetable();
+  </script>
+</body>
+</html>
