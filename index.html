@@ -171,6 +171,9 @@
             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
             자동 채우기
           </button>
+          <button type="button" onclick="openDaySheet()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/12 hover:bg-white/20 text-white text-xs font-bold border border-white/15 transition cursor-pointer">
+            요일 공강
+          </button>
           <button type="button" onclick="downloadTimetablePNG()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-afa-sky hover:bg-blue-500 text-white text-xs font-bold shadow-sm transition cursor-pointer">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
             이미지 저장
@@ -347,6 +350,14 @@
             <span class="text-xs font-medium text-emerald-100">추천</span>
           </button>
 
+          <button type="button" onclick="openDaySheet()" class="w-full min-h-[48px] px-4 rounded-xl bg-emerald-50 active:bg-emerald-100 text-emerald-800 border border-emerald-200 text-sm font-bold flex items-center justify-between transition cursor-pointer">
+            <span class="flex items-center gap-2.5">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+              원하는 요일 공강 최대로
+            </span>
+            <span class="text-xs font-medium text-emerald-600">요일 선택</span>
+          </button>
+
           <button type="button" onclick="downloadTimetablePNG()" class="w-full min-h-[48px] px-4 rounded-xl bg-afa-sky active:bg-blue-700 text-white text-sm font-bold flex items-center justify-between shadow-sm transition cursor-pointer">
             <span class="flex items-center gap-2.5">
               <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
@@ -431,6 +442,33 @@
         </button>
       </div>
       <div id="quick-sheet-body" class="p-4 overflow-y-auto space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- ==================== BOTTOM SHEET: DAY FREE MAX ==================== -->
+  <div id="day-sheet" class="no-print fixed inset-0 z-50 flex items-end min-[900px]:items-center justify-center sheet-hidden" aria-hidden="true">
+    <div class="sheet-backdrop fixed inset-0 bg-slate-900/45 backdrop-blur-[1px]" onclick="closeDaySheet()"></div>
+    <div class="sheet-panel relative w-full min-[900px]:max-w-md bg-white rounded-t-3xl min-[900px]:rounded-2xl shadow-2xl border-t min-[900px]:border border-slate-200 max-h-[85vh] flex flex-col z-10">
+      <div class="min-[900px]:hidden flex justify-center pt-2.5 pb-1">
+        <div class="w-10 h-1 rounded-full bg-slate-300"></div>
+      </div>
+      <div class="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">자동 배치</span>
+          <h3 class="text-base font-bold text-slate-900 mt-1">요일 공강 최대로</h3>
+        </div>
+        <button type="button" onclick="closeDaySheet()" class="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 cursor-pointer" aria-label="닫기">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="px-5 pt-3">
+        <label class="flex items-center gap-2.5 min-h-[40px] text-sm font-semibold text-slate-700 cursor-pointer select-none">
+          <input id="day-keep" type="checkbox" class="w-5 h-5 accent-[#1B365D]" onchange="renderDaySheet()" />
+          지금 고른 과목은 유지
+        </label>
+        <p id="day-sheet-hint" class="text-[11px] text-slate-400 leading-relaxed"></p>
+      </div>
+      <div id="day-sheet-body" class="p-4 pt-3 overflow-y-auto space-y-2"></div>
     </div>
   </div>
 
@@ -1874,6 +1912,146 @@
       document.body.removeChild(ta);
     }
 
+    // ---- 요일 공강 최대 자동 배치 ----
+    // day 요일의 수업 교시 수를 최소화(=공강 최대). 동점이면 금요일(금요일 선택 시 월요일) 수업이 적은 쪽.
+    function solveForDay(day, keep) {
+      const dept = getCurrentDept();
+      const groups = getCourseGroups(dept);
+      const sels = getCurrentSelections();
+      const placed = getPlacedCourses();
+      const fixedAndKept = placed.filter(c => c.fixed || (keep && !c.fixed));
+      const keptGroups = new Set(keep ? placed.filter(c => !c.fixed).map(c => c.groupId) : []);
+
+      const occ = new Set();
+      fixedAndKept.forEach(c => c.slots.forEach(s => occ.add(`${s.d}_${s.p}`)));
+
+      const tieDay = day === 4 ? 0 : 4;
+      const countOn = (slots, d) => slots.filter(s => s.d === d).length;
+      let baseA = 0, baseB = 0;
+      occ.forEach(k => {
+        const d = Number(k.split('_')[0]);
+        if (d === day) baseA++;
+        if (d === tieDay) baseB++;
+      });
+
+      // 같은 시간대 분반은 하나만 탐색 (지금 고른 분반이 있으면 그걸 우선)
+      const remaining = groups.filter(g => !keptGroups.has(g.groupId)).map(g => {
+        const current = g.options.find(o => o.optId === sels[g.groupId]);
+        const ordered = current ? [current, ...g.options.filter(o => o !== current)] : g.options;
+        const seen = new Set();
+        const options = [];
+        for (const o of ordered) {
+          if (seen.has(o.time)) continue;
+          seen.add(o.time);
+          options.push(o);
+        }
+        options.sort((a, b) => countOn(a.slots, day) - countOn(b.slots, day));
+        return { groupId: g.groupId, options };
+      });
+
+      let best = null, bestA = Infinity, bestB = Infinity, visited = 0;
+      const picks = {};
+      (function go(i, a, b) {
+        if (visited++ > 300000 || a > bestA) return;
+        if (i === remaining.length) {
+          if (a < bestA || (a === bestA && b < bestB)) {
+            bestA = a; bestB = b; best = { ...picks };
+          }
+          return;
+        }
+        const g = remaining[i];
+        for (const o of g.options) {
+          if (o.slots.some(s => occ.has(`${s.d}_${s.p}`))) continue;
+          o.slots.forEach(s => occ.add(`${s.d}_${s.p}`));
+          picks[g.groupId] = o.optId;
+          go(i + 1, a + countOn(o.slots, day), b + countOn(o.slots, tieDay));
+          delete picks[g.groupId];
+          o.slots.forEach(s => occ.delete(`${s.d}_${s.p}`));
+        }
+      })(0, baseA, baseB);
+
+      if (!best) return null;
+      return { picks: best, classes: bestA, free: 6 - bestA };
+    }
+
+    function currentFreeOn(day) {
+      const occ = new Set();
+      getPlacedCourses().forEach(c => c.slots.forEach(s => { if (s.d === day) occ.add(s.p); }));
+      return 6 - occ.size;
+    }
+
+    function renderDaySheet() {
+      const keep = document.getElementById('day-keep').checked;
+      const hint = document.getElementById('day-sheet-hint');
+      hint.textContent = keep
+        ? '지금 고른 과목은 그대로 두고, 아직 안 고른 영역만 채웁니다.'
+        : '전공필수만 고정하고 나머지 영역을 전부 다시 짭니다.';
+
+      const results = [0, 1, 2, 3, 4].map(d => ({ d, r: solveForDay(d, keep), now: currentFreeOn(d) }));
+      const maxFree = Math.max(...results.filter(x => x.r).map(x => x.r.free), -1);
+
+      document.getElementById('day-sheet-body').innerHTML = results.map(({ d, r, now }) => {
+        if (!r) {
+          return `
+            <div class="min-h-[56px] px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between">
+              <span class="text-sm font-bold text-slate-400">${DAYS[d]}요일</span>
+              <span class="text-xs text-slate-400">지금 선택으로는 배치 불가</span>
+            </div>`;
+        }
+        const top = r.free === maxFree;
+        return `
+          <button type="button" onclick="applyDayPlan(${d})"
+            class="w-full min-h-[56px] px-4 py-3 rounded-xl border text-left flex items-center justify-between gap-3 transition cursor-pointer ${
+              top ? 'bg-emerald-50 border-emerald-300 active:bg-emerald-100' : 'bg-white border-slate-200 active:bg-slate-50 hover:border-afa-sky'
+            }">
+            <div>
+              <div class="text-sm font-bold ${top ? 'text-emerald-800' : 'text-slate-800'}">${DAYS[d]}요일 공강 ${r.free}교시${r.free === 6 ? ' (하루 전체)' : ''}</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">수업 ${r.classes}교시 · 지금은 공강 ${now}교시</div>
+            </div>
+            <span class="shrink-0 text-xs font-bold ${top ? 'text-emerald-700' : 'text-afa-sky'}">적용</span>
+          </button>`;
+      }).join('');
+    }
+
+    function openDaySheet() {
+      const dept = getCurrentDept();
+      const groups = getCourseGroups(dept);
+      const sels = getCurrentSelections();
+      const allDone = groups.every(g => !!sels[g.groupId]);
+      const anyDone = groups.some(g => !!sels[g.groupId]);
+      // 다 골랐으면 '유지'로는 바꿀 게 없으니 기본은 다시 짜기
+      document.getElementById('day-keep').checked = anyDone && !allDone;
+      renderDaySheet();
+      const sheet = document.getElementById('day-sheet');
+      sheet.classList.remove('sheet-hidden');
+      sheet.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeDaySheet() {
+      const sheet = document.getElementById('day-sheet');
+      sheet.classList.add('sheet-hidden');
+      sheet.setAttribute('aria-hidden', 'true');
+    }
+
+    function applyDayPlan(day) {
+      const keep = document.getElementById('day-keep').checked;
+      const r = solveForDay(day, keep);
+      if (!r) {
+        showToast('지금 선택으로는 배치할 수 없습니다.');
+        return;
+      }
+      const key = getDeptKey();
+      const next = keep ? { ...getCurrentSelections() } : {};
+      Object.assign(next, r.picks);
+      state.savedByKey[key] = next;
+      saveState();
+      closeDaySheet();
+      if (state.fullOpen) closeFullView();
+      if (window.innerWidth < 900) switchMobileTab('timetable');
+      renderAll();
+      showToast(`${DAYS[day]}요일 공강 ${r.free}교시로 배치했습니다.`);
+    }
+
     function resetSelections() {
       state.savedByKey[getDeptKey()] = {};
       saveState();
@@ -1933,9 +2111,11 @@
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         const sheetOpen = !document.getElementById('quick-sheet').classList.contains('sheet-hidden') ||
-                          !document.getElementById('detail-sheet').classList.contains('sheet-hidden');
+                          !document.getElementById('detail-sheet').classList.contains('sheet-hidden') ||
+                          !document.getElementById('day-sheet').classList.contains('sheet-hidden');
         closeQuickSheet();
         closeDetailSheet();
+        closeDaySheet();
         if (!sheetOpen && state.fullOpen) closeFullView();
       }
     });
