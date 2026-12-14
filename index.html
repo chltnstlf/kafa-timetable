@@ -1209,13 +1209,13 @@
             let inner;
             if (mode === 'compact') {
               inner = `
-                <div class="font-bold text-[9px] leading-[1.15] break-keep ${theme.title} ${run.len > 1 ? 'line-clamp-4' : 'line-clamp-2'}">${c.name}</div>
+                <div class="font-bold text-[9px] leading-[1.15] break-all ${theme.title} ${run.len > 1 ? 'line-clamp-4' : 'line-clamp-2'}">${c.name}</div>
                 ${run.len > 1 ? `<div class="text-[8px] font-semibold ${theme.sub} truncate mt-0.5">${c.prof}</div>` : ''}
               `;
             } else if (mode === 'full') {
               inner = `
                 <div class="min-w-0">
-                  <div class="font-bold text-[10px] sm:text-sm leading-[1.2] break-keep ${theme.title} line-clamp-3">${c.name}</div>
+                  <div class="font-bold text-[10px] sm:text-sm leading-[1.2] break-all sm:break-keep ${theme.title} line-clamp-3">${c.name}</div>
                 </div>
                 <div class="text-[9px] sm:text-xs font-semibold ${theme.sub} truncate mt-0.5">${c.prof} <span class="opacity-75">(${c.sec})</span></div>
               `;
